@@ -2,6 +2,12 @@
 
 项目维护与界面定制：**by-cookorz**。版本号遵循 `主版本.功能版本.修订版本`，测试候选版使用 `-rc.N`。
 
+## [1.5.0-rc.8] - 2026-12-07
+
+- 固件内置 Docker 运行时：dockerd、containerd、runc、docker CLI、docker-compose 与 Dockerman 管理界面（服务 → Docker）；数据目录与镜像加速源可通过 `/etc/config/dockerd` 指向 `/mnt/data`。
+- 补齐常用内核模块：Btrfs、XFS、CIFS、NFS Server、WireGuard、nft-socket、iptables-raw、ipset、cake 队列、NAT helper extra、USB 打印机、CH341 串口，解决包源缺少 kmods 目录时相关应用无法安装的问题。
+- 镜像体积校验上限由 60 MiB 放宽至 256 MiB（rootfs 分区 2 GiB、eMMC 64 GB），为后续内置应用留出空间。
+
 ## [1.5.0-rc.7] - 2026-11-15
 
 - 移除固件预装的 DDNS 服务、管理菜单及中文翻译；不删除保留配置升级时备份的旧 DDNS 配置。
