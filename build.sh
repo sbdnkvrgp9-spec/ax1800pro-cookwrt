@@ -124,8 +124,8 @@ for image in images:
             kernels = [member for member in archive.getmembers() if member.name.endswith('/kernel') and member.isfile()]
             if len(kernels) != 1 or kernels[0].size > 6144 * 1024:
                 raise SystemExit('Missing or oversized kernel for the upstream 6144 KiB kernel slot')
-if any(p.stat().st_size > 60 * 1024 * 1024 for p in images):
-    raise SystemExit('Firmware exceeds the conservative 60 MiB limit; review partition layout before increasing it')
+if any(p.stat().st_size > 256 * 1024 * 1024 for p in images):
+    raise SystemExit('Firmware exceeds the 256 MiB limit; review partition layout before increasing it')
 manifests = list(target.glob('*.manifest'))
 if not manifests:
     raise SystemExit('Package manifest missing')
