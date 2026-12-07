@@ -71,19 +71,45 @@ find files/etc/uci-defaults files/etc/init.d -type f -exec chmod 0755 {} +
 mkdir -p files/etc/openclash/core
 # Embed the stable upstream arm64 Mihomo core, recording its version and hash.
 python3 - "$TASK_ROOT/output/core-version.json" <<'PY'
-import gzip, hashlib, json, os, re, sys, urllib.request
-def fetch(url):
-    request = urllib.request.Request(url, headers={'User-Agent': 'arthur-firmware-build'})
-    with urllib.request.urlopen(request, timeout=180) as response:
-        return response.read()
-release = json.loads(fetch('https://api.github.com/repos/MetaCubeX/mihomo/releases/latest'))
-assets = [a for a in release['assets'] if re.fullmatch(r'mihomo-linux-arm64-v[0-9.]+\.gz', a['name'])]
-if len(assets) != 1:
-    raise SystemExit('Expected exactly one stable Mihomo linux-arm64 .gz asset')
-asset = assets[0]
-archive = fetch(asset['browser_download_url'])
+import gzip, hashlib, json, os, re, sys, time, urllib.request
+def fetch(url, tries=5):
+    last = None
+    for attempt in range(tries):
+        try:
+            request = urllib.request.Request(url, headers={'User-Agent': 'arthur-firmware-build'})
+            with urllib.request.urlopen(request, timeout=180) as response:
+                return response.read()
+        except Exception as error:
+            last = error
+            time.sleep(10 * (attempt + 1))
+    raise last
+def latest_from_atom():
+    feed = fetch('https://github.com/MetaCubeX/mihomo/releases.atom').decode('utf-8', 'replace')
+    match = re.search(r'<entry>.*?<title>([^<]+)</title>', feed, re.S)
+    if not match:
+        raise SystemExit('Cannot resolve Mihomo latest release from atom feed')
+    tag = match.group(1).strip()
+    version = tag[1:] if tag.startswith('v') else tag
+    return tag, 'mihomo-linux-arm64-v%s.gz' % version
+try:
+    release = json.loads(fetch('https://api.github.com/repos/MetaCubeX/mihomo/releases/latest'))
+    assets = [a for a in release['assets'] if re.fullmatch(r'mihomo-linux-arm64-v[0-9.]+\.gz', a['name'])]
+    if len(assets) != 1:
+        raise SystemExit('Expected exactly one stable Mihomo linux-arm64 .gz asset')
+    asset = assets[0]
+    tag = release['tag_name']
+    asset_name = asset['name']
+    asset_url = asset['browser_download_url']
+    asset_digest = asset.get('digest')
+except SystemExit:
+    raise
+except Exception:
+    tag, asset_name = latest_from_atom()
+    asset_url = 'https://github.com/MetaCubeX/mihomo/releases/download/%s/%s' % (tag, asset_name)
+    asset_digest = None
+archive = fetch(asset_url)
 digest = hashlib.sha256(archive).hexdigest()
-if asset.get('digest') and asset['digest'] != 'sha256:' + digest:
+if asset_digest and asset_digest != 'sha256:' + digest:
     raise SystemExit('Mihomo release asset digest mismatch')
 core = gzip.decompress(archive)
 if core[:4] != b'\x7fELF' or int.from_bytes(core[18:20], 'little') != 183:
@@ -93,7 +119,7 @@ with open(path, 'wb') as stream:
     stream.write(core)
 os.chmod(path, 0o755)
 with open(sys.argv[1], 'w') as stream:
-    json.dump({'tag': release['tag_name'], 'asset': asset['name'], 'sha256_gzip': digest,
+    json.dump({'tag': tag, 'asset': asset_name, 'sha256_gzip': digest,
                'sha256_core': hashlib.sha256(core).hexdigest()}, stream, indent=2)
 PY
 cp .config "$TASK_ROOT/output/resolved.config"
