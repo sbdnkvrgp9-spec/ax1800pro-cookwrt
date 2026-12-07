@@ -85,12 +85,12 @@ def fetch(url, tries=5):
     raise last
 def latest_from_atom():
     feed = fetch('https://github.com/MetaCubeX/mihomo/releases.atom').decode('utf-8', 'replace')
-    match = re.search(r'<entry>.*?<title>([^<]+)</title>', feed, re.S)
-    if not match:
+    tags = [t.strip() for t in re.findall(r'<entry>.*?<title>([^<]+)</title>', feed, re.S)]
+    tags = [t for t in tags if re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', t)]
+    if not tags:
         raise SystemExit('Cannot resolve Mihomo latest release from atom feed')
-    tag = match.group(1).strip()
-    version = tag[1:] if tag.startswith('v') else tag
-    return tag, 'mihomo-linux-arm64-v%s.gz' % version
+    tag = tags[0]
+    return tag, 'mihomo-linux-arm64-v%s.gz' % tag[1:]
 try:
     release = json.loads(fetch('https://api.github.com/repos/MetaCubeX/mihomo/releases/latest'))
     assets = [a for a in release['assets'] if re.fullmatch(r'mihomo-linux-arm64-v[0-9.]+\.gz', a['name'])]
