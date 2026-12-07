@@ -65,7 +65,7 @@ kmod-fs-btrfs
 btrfs-progs
 kmod-fs-xfs
 kmod-fs-cifs
-kmod-nfsd
+kmod-fs-nfsd
 kmod-wireguard
 kmod-nft-socket
 kmod-ipt-raw
