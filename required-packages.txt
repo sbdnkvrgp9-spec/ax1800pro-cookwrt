@@ -52,6 +52,6 @@ kmod-ipt-physdev
 kmod-nf-ipvs
 kmod-br-netfilter
 kmod-macvlan
-iptables
 iptables-mod-extra
-ip6tables
+iptables-nft
+ip6tables-nft
