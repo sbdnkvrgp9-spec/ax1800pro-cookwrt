@@ -45,3 +45,13 @@ kmod-nft-tproxy
 kmod-nft-offload
 iperf3
 tcpdump-mini
+kmod-veth
+kmod-ipt-nat
+kmod-ipt-nat6
+kmod-ipt-physdev
+kmod-nf-ipvs
+kmod-br-netfilter
+kmod-macvlan
+iptables
+iptables-mod-extra
+ip6tables
